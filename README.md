@@ -58,17 +58,17 @@ Out of scope: applications whose source code is not available, and non-PHP appli
 | Phase | Name | Environment | Status |
 |---|---|---|---|
 | 1 | Discovery (shared by both scenarios) | Read-only, no bootstrap | **Implemented** — `prompts/01-discovery.md`, `guides/01-discovery.md` |
-| 2 | Scenario A | Source code only, no bootstrap | Outlined only — prompt/guide planned |
+| 2 | Scenario A | Source code only, no bootstrap | **Static analysis stage implemented** — `prompts/02-static-analysis.md`, `guides/02-static-analysis.md`; functional analysis and test generation outlined only |
 | 3 | Scenario B | Isolated local test environment | Outlined only — prompt/guide planned |
 
 Outline of the full lifecycle:
 
 1. **Discovery (Phase 1).** A coding agent statically analyzes the target repository and its host toolchain, and produces eight discovery reports with `file:line` evidence. Nothing is installed, executed or modified.
-2. **Scenario A (Phase 2).** Static analysis, security scanning and AI-based functional analysis run against source only, using tools verified during discovery to work without bootstrap. Candidate tests are generated following the target's own conventions. All findings remain *potential*.
+2. **Scenario A (Phase 2).** Static analysis, security scanning and AI-based functional analysis run against source only, using tools verified during discovery to work without bootstrap. The **static analysis stage is implemented**: syntax lint, SAST scanning, lock-file dependency audit and type-level analysis execute with every raw output preserved and every finding classified; a detection gate separates framework-agnostic analyzer configurations (strict) from bootstrap-dependent ones (kept as labeled supplementary evidence). Candidate tests are generated in a later stage following the target's own conventions. All findings remain *potential*.
 3. **Scenario B (Phase 3).** An isolated environment is provisioned per the feasibility report. The existing suite is run to establish a real baseline (never assumed green), generated tests are executed and refined, potential bugs are confirmed or refuted dynamically, and coverage/mutation tooling validates that tests assert real behavior.
 4. **Iteration.** Findings from either scenario feed back into the backlog; Scenario A candidates that need runtime confirmation flow into Scenario B.
 
-Phases 2 and 3 are intentionally **not implemented yet** — see status below.
+The static analysis stage of Scenario A is implemented and has been validated end-to-end on the pilot application (see *Pilot reference* below). The remaining Scenario A activities (AI-based functional analysis, test generation) and Scenario B are intentionally **not implemented yet** — see status below.
 
 ## Repository structure
 
@@ -77,12 +77,14 @@ laravel-testing-workflow/
 ├── README.md                       # This file
 ├── prompts/
 │   ├── 01-discovery.md            # Phase 1 discovery prompt (implemented)
-│   ├── 02-scenario-a.md            # Planned: Scenario A prompt
-│   └── 03-scenario-b.md            # Planned: Scenario B prompt
+│   ├── 02-static-analysis.md       # Phase 2 static analysis prompt (implemented)
+│   ├── 02-functional-analysis.md   # Planned: Scenario A functional analysis + test generation prompt
+│   └── 03-scenario-b.md           # Planned: Scenario B prompt
 ├── guides/
 │   ├── 01-discovery.md             # Phase 1 guide (implemented)
-│   ├── 02-scenario-a.md            # Planned: Scenario A guide
-│   └── 03-scenario-b.md            # Planned: Scenario B guide
+│   ├── 02-static-analysis.md       # Phase 2 guide (implemented)
+│   ├── 02-functional-analysis.md   # Planned: Scenario A functional analysis + test generation guide
+│   └── 03-scenario-b.md           # Planned: Scenario B guide
 ├── configs/                        # Reserved: reusable tool configuration templates (planned)
 └── templates/                     # Reserved: report templates for later phases (planned)
 ```
@@ -93,12 +95,14 @@ laravel-testing-workflow/
 |---|---|
 | `prompts/01-discovery.md` | Implemented — reusable discovery prompt |
 | `guides/01-discovery.md` | Implemented — how to run, review and complete discovery |
-| Scenario A prompt + guide | Not implemented (planned) |
+| `prompts/02-static-analysis.md` | Implemented — reusable Scenario A static analysis prompt |
+| `guides/02-static-analysis.md` | Implemented — how to run, review and complete static analysis |
+| Scenario A functional analysis + test generation prompt and guide | Not implemented (planned) |
 | Scenario B prompt + guide | Not implemented (planned) |
 | `configs/` | Reserved, currently empty |
 | `templates/` | Reserved, currently empty |
 
-The discovery phase has been validated once end-to-end on a separate Laravel pilot application (see *Pilot reference* below). Subsequent phases will only be implemented after discovery output has been reviewed and the pilot lessons incorporated.
+The discovery phase and the Scenario A static analysis stage have each been validated end-to-end on a separate Laravel pilot application (see *Pilot reference* below). Subsequent phases will only be implemented after the preceding phase's pilot output has been reviewed and the lessons incorporated.
 
 ## Tool selection principles
 
@@ -127,12 +131,13 @@ The discovery phase has been validated once end-to-end on a separate Laravel pil
 
 ## Pilot reference
 
-The discovery methodology was validated end-to-end on a separate Laravel pilot application. Its discovery reports are kept outside this repository at:
+The discovery phase and the Scenario A static analysis stage were each validated end-to-end on a separate Laravel pilot application. Its reports are kept outside this repository at:
 
 ```
-../formulaires-static/testing/01-discovery/
+../formulaires-static/testing/01-discovery/          # Phase 1 — discovery
+../formulaires-static/testing/02-static-analysis/    # Phase 2 — static analysis (Scenario A)
 ```
 
-Read them to understand the expected report format, evidence conventions (`file:line`, confirmed/inferred/unknown labels), realistic output depth, and the limitations encountered in practice (e.g., missing host toolchain, tools requiring bootstrap analysis).
+Read them to understand the expected report format, evidence conventions (`file:line`, confirmed/inferred/unknown labels), raw-output preservation, the strict source-code-only vs bootstrap-dependent analysis distinction, realistic output depth, and the limitations encountered in practice (missing host toolchain with containerized fallbacks, silently narrowed scanner scopes, bootstrap-dependent analyzer configurations reclassified after review).
 
 Do **not** copy the pilot's application-specific findings into this repository — they belong to that application only. This repository contains the reusable process, never the findings.
