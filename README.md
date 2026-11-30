@@ -35,6 +35,7 @@ Dynamic testing in an **isolated, bootable local environment** (never production
 
 Activities:
 
+- Baseline execution of the application's existing test suite (before any new testing)
 - Dynamic functional testing
 - HTTP and integration testing
 - Database and data integrity testing
@@ -59,16 +60,18 @@ Out of scope: applications whose source code is not available, and non-PHP appli
 |---|---|---|---|
 | 1 | Discovery (shared by both scenarios) | Read-only, no bootstrap | **Implemented** — `prompts/01-discovery.md`, `guides/01-discovery.md` |
 | 2 | Scenario A | Source code only, no bootstrap | **Static analysis stage implemented** — `prompts/02-static-analysis.md`, `guides/02-static-analysis.md`; functional analysis and test generation outlined only |
-| 3 | Scenario B | Isolated local test environment | **Environment preparation stage implemented** — `prompts/03-local-environment.md`, `guides/03-local-environment.md`; baseline suite execution outlined only |
+| 3 | Scenario B | Isolated local test environment | **Environment preparation stage implemented** — `prompts/03-local-environment.md`, `guides/03-local-environment.md` |
+| 4 | Scenario B | Isolated local test environment (tests executed) | **Baseline suite execution stage implemented** — `prompts/04-baseline.md`, `guides/04-baseline.md`; dynamic test refinement and coverage/mutation validation outlined only |
 
 Outline of the full lifecycle:
 
 1. **Discovery (Phase 1).** A coding agent statically analyzes the target repository and its host toolchain, and produces eight discovery reports with `file:line` evidence. Nothing is installed, executed or modified.
 2. **Scenario A (Phase 2).** Static analysis, security scanning and AI-based functional analysis run against source only, using tools verified during discovery to work without bootstrap. The **static analysis stage is implemented**: syntax lint, SAST scanning, lock-file dependency audit and type-level analysis execute with every raw output preserved and every finding classified; a detection gate separates framework-agnostic analyzer configurations (strict) from bootstrap-dependent ones (kept as labeled supplementary evidence). Candidate tests are generated in a later stage following the target's own conventions. All findings remain *potential*.
-3. **Scenario B (Phase 3).** An isolated environment is provisioned per the feasibility report. The **environment preparation stage is implemented**: PHP/Composer compatibility is assessed from the complete lock, a test-only container runtime is built when the host lacks a toolchain, dependencies are installed from the committed lock with lifecycle scripts reviewed first, an isolated test configuration is created (never overwriting an existing `.env`), the default test database is preserved, an optional disposable second engine is added for engine-specific semantics, and the application bootstrap and test discovery are verified — with zero tests executed. Baseline suite execution, dynamic test refinement and coverage/mutation validation follow in later parts, after human review of the environment reports.
-4. **Iteration.** Findings from either scenario feed back into the backlog; Scenario A candidates that need runtime confirmation flow into Scenario B.
+3. **Scenario B (Phase 3).** An isolated environment is provisioned per the feasibility report. The **environment preparation stage is implemented**: PHP/Composer compatibility is assessed from the complete lock, a test-only container runtime is built when the host lacks a toolchain, dependencies are installed from the committed lock with lifecycle scripts reviewed first, an isolated test configuration is created (never overwriting an existing `.env`), the default test database is preserved, an optional disposable second engine is added for engine-specific semantics, and the application bootstrap and test discovery are verified — with zero tests executed. Baseline suite execution follows in Phase 4, after human review of the environment reports.
+4. **Scenario B (Phase 4).** The existing suite is executed as committed to establish a real baseline — never assumed green. The **baseline suite execution stage is implemented**: the Phase 3 environment is reused unchanged after a read-only preflight (including inspection of the target's own CI pipeline as the environment-parity checklist, and a probe of the resolved test configuration under the harness's own environment variables), the suite runs sequentially with every run's stdout, stderr, exit code, wall time and machine-readable results preserved in separate per-attempt logs, every unsuccessful test is classified (environment vs test configuration vs test defect vs application defect) before anything is fixed, only environment-level blockers are remediated — one recorded change and one retry run each, justified by the target's own evidence (CI steps, lock requirements and suggestions, image contents) — the final baseline is repeated identically for a stability verdict scoped to the runs observed, the executed inventory is reconciled against the static discovery inventory, and any second-engine baseline is executed and reported separately. A green baseline is recorded as "the application matches what its own tests assert today" — never as verified correctness or coverage. Dynamic test refinement and coverage/mutation validation follow in later parts, after human review of the baseline reports.
+5. **Iteration.** Findings from either scenario feed back into the backlog; Scenario A candidates that need runtime confirmation flow into Scenario B; findings recorded during the baseline (potential application or test defects) flow into the backlog rather than being fixed in place.
 
-The static analysis stage of Scenario A and the environment preparation stage of Scenario B are implemented and have each been validated end-to-end on a pilot application (see *Pilot reference* below). The remaining Scenario A activities (AI-based functional analysis, test generation), and the remaining Scenario B activities (baseline suite execution, dynamic test refinement, coverage/mutation testing) are intentionally **not implemented yet** — see status below.
+The static analysis stage of Scenario A and the environment preparation and baseline suite execution stages of Scenario B are implemented and have each been validated end-to-end on a pilot application (see *Pilot reference* below). The remaining Scenario A activities (AI-based functional analysis, test generation), and the remaining Scenario B activities (dynamic test refinement, coverage/mutation testing) are intentionally **not implemented yet** — see status below.
 
 ## Repository structure
 
@@ -80,13 +83,13 @@ laravel-testing-workflow/
 │   ├── 02-static-analysis.md       # Phase 2 static analysis prompt (implemented)
 │   ├── 02-functional-analysis.md   # Planned: Scenario A functional analysis + test generation prompt
 │   ├── 03-local-environment.md     # Phase 3 isolated local test environment prompt (implemented)
-│   └── 04-baseline.md              # Planned: Scenario B baseline suite execution prompt
+│   └── 04-baseline.md              # Phase 4 baseline suite execution prompt (implemented)
 ├── guides/
 │   ├── 01-discovery.md             # Phase 1 guide (implemented)
 │   ├── 02-static-analysis.md       # Phase 2 guide (implemented)
 │   ├── 02-functional-analysis.md   # Planned: Scenario A functional analysis + test generation guide
 │   ├── 03-local-environment.md    # Phase 3 isolated local test environment guide (implemented)
-│   └── 04-baseline.md              # Planned: Scenario B baseline suite execution guide
+│   └── 04-baseline.md              # Phase 4 baseline suite execution guide (implemented)
 ├── configs/                        # Reserved: reusable tool configuration templates (planned)
 └── templates/                     # Reserved: report templates for later phases (planned)
 ```
@@ -101,12 +104,14 @@ laravel-testing-workflow/
 | `guides/02-static-analysis.md` | Implemented — how to run, review and complete static analysis |
 | `prompts/03-local-environment.md` | Implemented — reusable Scenario B environment preparation prompt |
 | `guides/03-local-environment.md` | Implemented — how to run, review and complete environment preparation |
+| `prompts/04-baseline.md` | Implemented — reusable Scenario B baseline suite execution prompt |
+| `guides/04-baseline.md` | Implemented — how to run, review and complete baseline suite execution |
 | Scenario A functional analysis + test generation prompt and guide | Not implemented (planned) |
-| Scenario B baseline suite execution prompt + guide | Not implemented (planned) |
+| Scenario B dynamic test refinement + coverage/mutation prompt and guide | Not implemented (planned) |
 | `configs/` | Reserved, currently empty |
 | `templates/` | Reserved, currently empty |
 
-The discovery phase, the Scenario A static analysis stage, and the Scenario B environment preparation stage have each been validated end-to-end on a separate Laravel pilot application (see *Pilot reference* below). Subsequent phases will only be implemented after the preceding phase's pilot output has been reviewed and the lessons incorporated.
+The discovery phase, the Scenario A static analysis stage, and the Scenario B environment preparation and baseline suite execution stages have each been validated end-to-end on a separate Laravel pilot application (see *Pilot reference* below). Subsequent phases will only be implemented after the preceding phase's pilot output has been reviewed and the lessons incorporated.
 
 ## Tool selection principles
 
@@ -135,16 +140,19 @@ The discovery phase, the Scenario A static analysis stage, and the Scenario B en
 
 ## Pilot reference
 
-The discovery phase, the Scenario A static analysis stage, and the Scenario B environment preparation stage were each validated end-to-end on a separate Laravel pilot application (two worktrees of the same application, at the same commit). Their reports are kept outside this repository at:
+The discovery phase, the Scenario A static analysis stage, and the Scenario B environment preparation and baseline suite execution stages were each validated end-to-end on a separate Laravel pilot application (two worktrees of the same application, at the same commit). Their reports are kept outside this repository at:
 
 ```
 ../formulaires-static/testing/01-discovery/          # Phase 1 — discovery
 ../formulaires-static/testing/02-static-analysis/    # Phase 2 — static analysis (Scenario A)
 ../formulaires-dynamic/testing/03-local-environment/ # Phase 3 — isolated local test environment (Scenario B)
+../formulaires-dynamic/testing/04-baseline/          # Phase 4 — baseline suite execution (Scenario B)
 ```
 
-Read them to understand the expected report format, evidence conventions (`file:line`, confirmed/inferred/unknown labels), raw-output preservation, the strict source-code-only vs bootstrap-dependent analysis distinction, realistic output depth, and the limitations encountered in practice (missing host toolchain with containerized fallbacks, silently narrowed scanner scopes, bootstrap-dependent analyzer configurations reclassified after review, SELinux mount failures, capability-restricted database containers, a failed attempt whose log was overwritten by its retry and had to be transcribed).
+Read them to understand the expected report format, evidence conventions (`file:line`, confirmed/inferred/unknown labels), raw-output preservation, the strict source-code-only vs bootstrap-dependent analysis distinction, realistic output depth, and the limitations encountered in practice (missing host toolchain with containerized fallbacks, silently narrowed scanner scopes, bootstrap-dependent analyzer configurations reclassified after review, SELinux mount failures, capability-restricted database containers, a failed attempt whose log was overwritten by its retry and had to be transcribed, a statically reasoned frontend-asset decision contradicted by the first suite run, and a PHP extension that passed every platform-requirements check yet was hard-required by a framework test helper).
 
 The Phase 3 pilot also taught corrections that are baked into the reusable prompt and guide rather than copied verbatim: configuration isolation and network isolation are separate properties proven by separate evidence; offline runs should use `--network none` instead of trusting driver state; an ordinary bridge network must never be described as preventing external access; `--security-opt label=disable` is documented as a risk trade-off, not a free default; failed attempts and successful retries get separate raw logs; credentials stay out of reports, raw logs, commits and Docker build contexts; `RefreshDatabase` semantics are verified from the target's own wiring, never assumed; an existing `.env` is a blocker to resolve, never a file to overwrite; and the isolated configuration must be in place before the first bootstrap or lifecycle script runs.
+
+The Phase 4 pilot taught corrections that are likewise baked into the reusable baseline prompt and guide (and into the updated Phase 3 documents) rather than copied verbatim: a static frontend-asset conclusion ("no test references built assets, therefore assets aren't needed") can only be contradicted by execution — the target's own CI pipeline is the authoritative parity signal and must be inspected before the first run; PHP extensions that framework test helpers hard-require can be mere lock-level suggestions, invisible to platform-requirements checks, so environment preparation must scan the suggestions and the target's own images and the baseline must treat their absence as a fixable environment blocker; every remediation is one recorded change plus one separate retry run with its own logs; the initial run is preserved verbatim before anything changes; failure classification precedes any fix, and only environment-class failures are fixed; stability claims are scoped to the runs actually observed (n stated); a second engine, when used, gets its own separately reported baseline; and a green suite proves only that the application matches what its own tests assert — never correctness, never coverage.
 
 Do **not** copy the pilot's application-specific findings, versions, database names, credentials, paths or test counts into this repository — they belong to that application only. This repository contains the reusable process, never the findings.
