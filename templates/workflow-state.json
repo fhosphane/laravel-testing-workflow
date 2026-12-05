@@ -1,0 +1,42 @@
+{
+  "workflow_version": 1,
+  "target_application": {
+    "name": null,
+    "path": null,
+    "source_commit": null,
+    "source_fingerprint": null,
+    "config_path": null
+  },
+  "execution": {
+    "profile": null,
+    "mode": null,
+    "budget": null
+  },
+  "current_stage": null,
+  "completed_stages": [],
+  "skipped_stages": [],
+  "blocked_stages": [],
+  "artifact_references": {},
+  "checkpoint_summaries": {},
+  "outstanding_approvals": [],
+  "remaining_work": [],
+  "multi_agent": {
+    "enabled": true,
+    "budget_profile": null,
+    "delegated_tasks": [
+      {
+        "task_id": null,
+        "assigned_agent": null,
+        "status": null,
+        "session_reference": null,
+        "input_fingerprint": null,
+        "artifact_references": [],
+        "unresolved_findings": [],
+        "return_summary": null
+      }
+    ],
+    "remaining_delegation_budget": null,
+    "effective_budget": null
+  },
+  "last_update": null
+}

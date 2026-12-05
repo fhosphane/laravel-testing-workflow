@@ -1,0 +1,67 @@
+# Workflow configuration for one target application.
+# Copy to <target>/testing/workflow-config.yaml and edit — or let the agent
+# establish and record these safe defaults. All values are application-independent:
+# no paths, versions, container names, credentials or scenario identifiers are preset.
+# Field semantics are documented in WORKFLOW.md; agent rules in AGENTS.md.
+
+target:
+  project: null                # absolute path to the target application; null = the agent's working directory
+  output_directory: testing     # application-specific artifacts (reports, state, generated tests' evidence) live
+                               # under the target project, never in the workflow repository
+
+execution:
+  profile: runtime             # source-only | runtime | research (research never enables controlled bug injection by itself)
+  mode: semi-autonomous        # step-by-step | semi-autonomous | autonomous (approval gates apply in every mode)
+  budget: compact              # compact | full — compact prioritizes critical functional, database-integrity,
+                               # authorization and transaction behavior; expensive stages stay conditional
+  objectives:                  # what the testing effort should prioritize (order = priority)
+    - critical-functional
+    - database-integrity
+    - authorization
+    - transactions-and-rollback
+    - validation-boundaries
+
+tools:
+  allowed: []                   # empty = the target's own discovered toolchain only; any addition needs approval
+  dependency_installation: never   # never | ask-each-time | allowlisted — never = record unavailable tools as limitations,
+                               # never install them automatically
+
+policies:
+  environment_modification: isolated-test-env-only   # anything beyond the verified isolated environment requires approval
+  application_modification: none        # none = report defects with proposed fixes, never apply them; fixes need a
+                               # separate explicit per-defect authorization recorded in the workflow state
+  database_safety: disposable-only     # verified disposable databases only, proven by resolved connection values; never
+                               # production; a database name is never isolation proof
+  commit_and_push: never      # never | ask-each-time — commits and pushes are always human-initiated
+
+conditional_stages:
+  concurrency_testing: false   # multi-process race battery: independent workers, second engine, committed fixtures
+  coverage: false              # measured code coverage via the target's own driver, when one is already available
+  mutation: false              # mutation testing where a compatible tool already exists in the dependency set
+  controlled_bug_discovery: false   # research only; additionally requires an explicit recorded approval before running
+
+limits:
+  max_iterations: 2             # Part 8 correction/extension rounds after the first execution. When multi_agent is
+                                # enabled, the effective correction budget is the stricter of this value and
+                                # multi_agent.max_correction_iterations - resolved once at configuration load and
+                                # recorded in the state (one effective budget, never two competing ceilings)
+  max_concurrency_attempts: 40 # valid-attempt ceiling per race row (early stop on valid reproduction)
+  coverage_time_ceiling_minutes: 30   # stop coverage work at the ceiling and record the partial measurement
+  mutation_time_ceiling_minutes: 60   # stop mutation work at the ceiling and record the partial measurement
+
+multi_agent:                    # native OpenCode multi-agent operation — semantics in MULTI-AGENT.md
+  enabled: true                 # default: ordinary multi-agent operation per MULTI-AGENT.md; false = single-agent
+                                # (single-agent remains the always-available fallback: disabled configuration,
+                                # missing agent installation, or exhausted delegation budget)
+  budget_profile: standard       # standard is the default tier; compact remains available for constrained runs;
+                                # research only with the research execution profile
+  max_parallel_subagents: 2     # standard = 2; compact = 1; research = 2 (or configured) — orchestrator planning limit only
+  max_delegated_tasks: 12       # standard default; compact = 6; research suggested 20
+  scenario_ceiling: 30          # standard: ~30 prioritized scenarios; compact: ~20; research: configured
+  generated_test_case_ceiling: 45   # standard: ~45 generated cases; compact: ~30; research: configured
+  max_correction_iterations: 2  # standard: up to 2; compact: 1; research: configured. One effective budget:
+                                # the stricter of this and limits.max_iterations governs when enabled (see above)
+  independent_review_scope: prioritized-generated-tests   # standard; compact: critical-and-highest-risk;
+                                # research: prioritized + methodology review
+  fallback_to_single_agent: true   # on exhausted DELEGATION budget or missing subagent capability, the orchestrator
+                                # continues alone within the same OVERALL budget — a mode switch never resets it
